@@ -641,7 +641,7 @@ export default function DISC() {
           <div className="hidden md:flex flex-col justify-center">
             <h1 className="font-bold text-lg leading-tight tracking-wide">DISC Personality Test</h1>
             <p className="text-blue-200 text-xs flex items-center mt-0.5">
-              Terjawab Penuh: {completeAnswersCount} / {questions.length} 
+              <span>{`Terjawab Penuh: ${completeAnswersCount} / ${questions.length}`}</span>
               {saving && <span className="ml-3 flex items-center text-yellow-300 font-bold"><Loader2 className="w-3 h-3 mr-1 animate-spin"/>Menyimpan...</span>}
             </p>
           </div>

@@ -2,19 +2,22 @@
 
 import { useEffect } from "react";
 import { AlertTriangle, RotateCw, LayoutDashboard } from "lucide-react";
+import { tryAutoRecover, describeError } from "../../../error-recovery";
 
 export default function TestError({
   error,
+  reset,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
   useEffect(() => {
     console.error("[TestError] Kesalahan saat mengerjakan tes:", error);
-  }, [error]);
+    tryAutoRecover(error, reset);
+  }, [error, reset]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 p-6">
+    <div translate="no" className="notranslate min-h-screen flex items-center justify-center bg-gray-50 p-6">
       <div className="bg-white p-8 rounded-2xl shadow-2xl max-w-md w-full text-center border-t-4 border-red-500">
         <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-5">
           <AlertTriangle className="w-8 h-8 text-red-600" />
@@ -43,6 +46,8 @@ export default function TestError({
             Kembali ke Dashboard
           </button>
         </div>
+
+        <p className="text-[10px] text-gray-300 mt-6 break-words font-mono">{describeError(error)}</p>
       </div>
     </div>
   );

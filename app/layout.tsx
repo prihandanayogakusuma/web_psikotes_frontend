@@ -17,13 +17,37 @@ export const metadata: Metadata = {
   description: "Platform Tes Psikotes Online Profesional",
 };
 
+const DOM_GUARD_SCRIPT = `(function(){
+  if (typeof Node !== 'function' || !Node.prototype) return;
+  var origRemove = Node.prototype.removeChild;
+  Node.prototype.removeChild = function(child) {
+    if (child.parentNode !== this) {
+      if (child.parentNode) return origRemove.call(child.parentNode, child);
+      return child;
+    }
+    return origRemove.apply(this, arguments);
+  };
+  var origInsert = Node.prototype.insertBefore;
+  Node.prototype.insertBefore = function(newNode, ref) {
+    if (ref && ref.parentNode !== this) {
+      return this.appendChild(newNode);
+    }
+    return origInsert.apply(this, arguments);
+  };
+})();`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="id" translate="no" className="notranslate">
+      <head>
+        <meta name="google" content="notranslate" />
+        {/* Cegah crash React (removeChild/insertBefore NotFoundError) bila DOM diubah oleh Google Translate / ekstensi browser */}
+        <script dangerouslySetInnerHTML={{ __html: DOM_GUARD_SCRIPT }} />
+      </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
