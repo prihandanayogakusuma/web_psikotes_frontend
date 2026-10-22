@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { AlertTriangle, RotateCw, LayoutDashboard } from "lucide-react";
+import { AlertTriangle, RotateCw } from "lucide-react";
 import { tryAutoRecover, describeError } from "../../../error-recovery";
 
 export default function TestError({
@@ -13,7 +13,8 @@ export default function TestError({
 }) {
   useEffect(() => {
     console.error("[TestError] Kesalahan saat mengerjakan tes:", error);
-    tryAutoRecover(error, reset);
+    // Di halaman tes, error jenis apa pun langsung dicoba dipulihkan agar kandidat tetap di soalnya
+    tryAutoRecover(error, reset, true);
   }, [error, reset]);
 
   return (
@@ -24,28 +25,19 @@ export default function TestError({
         </div>
         <h2 className="text-xl font-bold text-gray-900 mb-2">Terjadi Kesalahan Teknis</h2>
         <p className="text-gray-600 text-sm leading-relaxed mb-2">
-          Mohon maaf, aplikasi mengalami gangguan saat memuat tes. Jawaban Anda yang sudah tersimpan tidak hilang.
+          Mohon maaf, aplikasi mengalami gangguan. Jawaban Anda yang sudah tersimpan tidak hilang.
         </p>
         <p className="text-gray-400 text-xs mb-6">
-          Silakan muat ulang untuk melanjutkan dari posisi terakhir.
+          Klik tombol di bawah untuk melanjutkan tes dari soal terakhir yang Anda kerjakan.
         </p>
 
-        <div className="flex flex-col gap-3">
-          <button
-            onClick={() => window.location.reload()}
-            className="w-full bg-[#242467] hover:bg-[#1a1a52] text-white font-bold py-3 px-4 rounded-xl transition-all flex items-center justify-center"
-          >
-            <RotateCw className="w-4 h-4 mr-2" />
-            Muat Ulang Halaman
-          </button>
-          <button
-            onClick={() => (window.location.href = "/kandidat/dashboard")}
-            className="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold py-3 px-4 rounded-xl transition-all flex items-center justify-center"
-          >
-            <LayoutDashboard className="w-4 h-4 mr-2" />
-            Kembali ke Dashboard
-          </button>
-        </div>
+        <button
+          onClick={() => window.location.reload()}
+          className="w-full bg-[#242467] hover:bg-[#1a1a52] text-white font-bold py-3 px-4 rounded-xl transition-all flex items-center justify-center"
+        >
+          <RotateCw className="w-4 h-4 mr-2" />
+          Lanjutkan Tes
+        </button>
 
         <p className="text-[10px] text-gray-300 mt-6 break-words font-mono">{describeError(error)}</p>
       </div>

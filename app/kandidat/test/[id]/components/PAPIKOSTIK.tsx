@@ -3,6 +3,7 @@
 "use client";
 
 import WebcamProctor from './webcamProctor';
+import { usePersistentQuestionIndex, sessionError, toFriendlyLoadError } from './usePersistentQuestionIndex';
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { 
@@ -57,6 +58,7 @@ export default function PAPI() {
   const [saving, setSaving] = useState(false);
   const [timeLeft, setTimeLeft] = useState<number>(1800);
   const [sessionId, setSessionId] = useState<string | null>(null);
+  usePersistentQuestionIndex(sessionId ? `qindex_papi_${sessionId}` : null, questions.length, currentQuestionIndex, setCurrentQuestionIndex);
   const [error, setError] = useState<string | null>(null);
   
   const lastWarningTimeRef = useRef<number>(0);
@@ -347,7 +349,7 @@ useEffect(() => {
  const verifySession = async (sessionId: string) => {
     try {
       const response = await fetch(`${API_BASE_URL}/api/testSessions/${sessionId}`);
-      if (!response.ok) throw new Error('Sesi tidak ditemukan atau tidak valid');
+      if (!response.ok) throw sessionError(response.status);
       const sessionData = await response.json();
       
       if (sessionData.status === 'completed') {
@@ -377,10 +379,14 @@ useEffect(() => {
         setTimeLeft(sessionData.remaining_time);
       }
 
-    } catch (error) {
-      localStorage.removeItem(`current_session_${testId}`);
-      router.push('/kandidat/dashboard');
-      throw error;
+    } catch (error: any) {
+      // Hapus sesi hanya bila server menyatakan sesi memang tidak ada.
+      // Gangguan jaringan/server tidak boleh membuang progres kandidat.
+      if (error?.sessionInvalid) {
+        localStorage.removeItem(`current_session_${testId}`);
+        router.push('/kandidat/dashboard');
+      }
+      throw toFriendlyLoadError(error);
     }
   };
 
@@ -580,11 +586,11 @@ useEffect(() => {
           <AlertTriangle className="w-16 h-16 text-red-600 mx-auto mb-4" />
           <h2 className="text-2xl font-bold text-gray-800 mb-2">Terjadi Kesalahan</h2>
           <p className="text-gray-600 mb-6">{error}</p>
-          <button 
-            onClick={() => router.push('/kandidat/dashboard')} 
+          <button
+            onClick={() => window.location.reload()}
             className="w-full bg-[#1e1e54] hover:bg-[#15153f] text-white py-3 rounded-lg font-medium transition-colors"
           >
-            Kembali ke Dashboard
+            Coba Lagi
           </button>
         </div>
       </div>

@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { AlertTriangle, Video } from "lucide-react";
 
+const CAMERA_ON_KEY = "proctor_camera_on";
+
 interface WebcamProctorProps {
   onWarning: (reason: string) => void;
 }
@@ -70,6 +72,7 @@ export default function WebcamProctor({ onWarning }: WebcamProctorProps) {
         videoRef.current.srcObject = stream;
       }
       setHasPermission(true);
+      try { sessionStorage.setItem(CAMERA_ON_KEY, "1"); } catch {}
     } catch (err) {
       console.error("Gagal akses kamera:", err);
       setHasPermission(false);
@@ -82,6 +85,11 @@ export default function WebcamProctor({ onWarning }: WebcamProctorProps) {
   };
 
   useEffect(() => {
+    // Setelah error / muat ulang: nyalakan kamera otomatis bila sebelumnya sudah diizinkan
+    let wasOn = false;
+    try { wasOn = sessionStorage.getItem(CAMERA_ON_KEY) === "1"; } catch {}
+    if (wasOn) handleEnableCamera();
+
     return () => {
       if (streamRef.current) {
         streamRef.current.getTracks().forEach(track => track.stop());

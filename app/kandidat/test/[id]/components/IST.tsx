@@ -1,6 +1,7 @@
 "use client";
 
 import WebcamProctor from './webcamProctor';
+import { usePersistentQuestionIndex, sessionError, toFriendlyLoadError } from './usePersistentQuestionIndex';
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { 
@@ -77,6 +78,7 @@ export default function IST() {
   
   const [currentSection, setCurrentSection] = useState<TestSection | null>(null);
   const [currentSubtest, setCurrentSubtest] = useState(1);
+  usePersistentQuestionIndex(sessionId && questions.length > 0 ? `qindex_ist_${sessionId}_${questions[0].section_id}` : null, questions.length, currentQuestionIndex, setCurrentQuestionIndex);
   const [completedSections, setCompletedSections] = useState<number[]>([]);
   const [sections, setSections] = useState<TestSection[]>([]);
   const [showSectionCompleteModal, setShowSectionCompleteModal] = useState(false);
@@ -342,12 +344,9 @@ const handlePopState = () =>  {
   }, [isTimeUp]);
 
   useEffect(() => {
+    // Sesi sengaja TIDAK dihapus saat unmount: bila terjadi error / muat ulang,
+    // kandidat harus bisa melanjutkan sesi yang sama, bukan mengulang dari awal.
     startExam();
-    return () => {
-      if (!isTestFinishedRef.current && sessionIdRef.current) {
-        localStorage.removeItem(`current_session_${testId}`);
-      }
-    };
   }, [testId, router]);
 
   const startExam = async () => {
@@ -393,7 +392,7 @@ const handlePopState = () =>  {
   const verifySession = async (sessionId: string) => {
     try {
       const response = await fetch(`${API_BASE_URL}/api/testSessions/${sessionId}`);
-      if (!response.ok) throw new Error('Sesi tidak valid');
+      if (!response.ok) throw sessionError(response.status);
       const sessionData = await response.json();
       
       setSessionId(sessionId);
@@ -413,10 +412,14 @@ const handlePopState = () =>  {
         setWarningCount(count);
         warningCountRef.current = count;
       }
-    } catch (error) {
-      localStorage.removeItem(`current_session_${testId}`);
-      router.push('/kandidat/dashboard');
-      throw error;
+    } catch (error: any) {
+      // Hapus sesi hanya bila server menyatakan sesi memang tidak ada.
+      // Gangguan jaringan/server tidak boleh membuang progres kandidat.
+      if (error?.sessionInvalid) {
+        localStorage.removeItem(`current_session_${testId}`);
+        router.push('/kandidat/dashboard');
+      }
+      throw toFriendlyLoadError(error);
     }
   };
 
@@ -865,11 +868,11 @@ const handlePopState = () =>  {
           <AlertTriangle className="w-16 h-16 text-red-600 mx-auto mb-4" />
           <h2 className="text-2xl font-bold text-gray-800 mb-2">Terjadi Kesalahan</h2>
           <p className="text-gray-600 mb-6">{error}</p>
-          <button 
-            onClick={() => router.push('/kandidat/dashboard')} 
+          <button
+            onClick={() => window.location.reload()}
             className="w-full bg-[#1e1e54] hover:bg-[#15153f] text-white py-3 rounded-lg font-medium transition-colors"
           >
-            Kembali ke Beranda
+            Coba Lagi
           </button>
         </div>
       </div>
